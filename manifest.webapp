@@ -1,0 +1,23 @@
+{
+    "version": "1.0",
+    "name": "Target Population Import",
+    "description": "Target Population Import App",
+    "launch_path": "/index.html",
+    "appType": "APP",
+    "icons": {
+        "16": "img/icon.png",
+        "48": "img/icon.png",
+        "128": "img/icon.png"
+    },
+    "developer": {
+        "name": "Padam Dahal",
+        "url": ""
+    },
+    "default_locale": "en",
+    "activities": {
+        "dhis": {
+            "href": "*",
+            "namespace": "targetpopulationapp"
+        }
+    }
+}

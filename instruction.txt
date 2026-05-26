@@ -1,0 +1,39 @@
+INSTRUCTION FOR TEMPLATE PREPARATION
+-------------------------------------------------
+1.	First sheet of the excel file will be read
+2.	First row must be heading
+3.	Merged cells are not allowed
+-------------------------------------------------
+4. 	Mandatory Columns: Fiscal year, Code
+-------------------------------------------------
+5. 	Data column names must match the following (Case sensitive)
+		Total population
+		00-11 Months
+		12-23 Months
+		00-23 Months
+		06-23 Months
+		06-59 Months
+		12-59 Months
+		00-14 Years
+		10-19 Years
+		WRA 15-49 Years
+		MWRA 15-49 Years
+		Expected pregnancy
+		Expected live births
+		Under 5 population
+		Estimated direct obstetric complication
+		Population of malarious area
+		Estimated PBC new cases
+		Malaria slide collection
+		Sterilization current user male
+		Sterilization current user female
+		FP current users
+		FP estimated cases
+		Kalaazar risk population
+		6-11 months
+---------------------------------------------------------------------
+6.	Fiscal Year example format for 2077/78: 2077April
+7.	Code: CBS code, codes of ward level will be mapped to DHIS2 OUs
+---------------------------------------------------------------------
+8.	Any other columns are ingnored
+---------------------------------------------------------------------

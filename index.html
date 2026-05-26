@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, shrink-to-fit=no, initial-scale=1">
+    <meta name="description" content="">
+    <meta name="author" content="">
+    <title>Target Population Import App</title>
+
+    <link href="bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link href="bootstrap/simple-sidebar.css" rel="stylesheet">
+	<link type="text/css" rel="stylesheet" href="../../../dhis-web-commons/font-awesome/css/font-awesome.min.css"/>
+	<link type="text/css" rel="stylesheet" media="screen" href="../../../dhis-web-commons/javascripts/jQuery/ui/css/redmond/jquery-ui.css" />
+	<link type="text/css" rel="stylesheet" media="screen" href="../../../dhis-web-commons/css/light_blue/light_blue.css">
+	<link type="text/css" rel="stylesheet" media="screen,print" href="../../../dhis-web-commons/css/widgets.css" />
+	
+	<style>
+		.app-title{background:#276696;color:#fff;margin-bottom:10px;margin-top:3px;box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.75)}
+		.home-menu{float:right;color:#fff;margin-top:-2px;cursor:pointer }
+		.sidebar{border-right:1px solid #efefef;min-height:500px;}
+		#searchField{border:1px solid #ececec;font-size:12px;padding:0 5px;}
+		#orgUnitTree{font-family:calibri;overflow:scroll;height:450px;max-height:450px;width:100%;font-size:12px;}
+		#orgUnitTree ul, #orgUnitTree ul ul{list-style:none;padding-left:10px}
+		#orgUnitTree .selected{font-weight:bold;color:orange;}
+		
+		.param-orgunit-period{height:auto;padding:5px;margin-bottom:10px;border-bottom:1px solid #ccc;background:#efefef;}
+		.param-file{height:auto;padding:5px;margin-bottom:10px;border-bottom:1px solid #ccc;background:#efefef;}
+		.fileupload{position:relative;float:left;}
+		#drop{position:relative;float:left;width:100%;border:1px dashed orange;padding:13px 5px;color:#999;font-weight:bold;border-radius:5px;}
+		.download-template{position:relative;float:left;width:100%;padding:13px 5px;color:#fff;font-weight:bold;margin-right:3px;}
+		.info-upload-progress{padding:5px;margin-bottom:10px;border-bottom:1px solid #ccc;background:#efefef;}
+		.progress-title{font-family:verdana;font-size:12px;margin-bottom:5px;}
+		.proBar-container{padding:2px;height:12px;margin-bottom:10px;box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.75) inset;border-radius:4px;overflow:hidden}
+		#proBar{background:green;height:8px;color:#fff;display:none;width:0%}
+		.summary{width:100%;font-size:10px;border:1px solid #efefef;margin-right:5px;resize: none;}
+		
+		.ui-helper-hidden-accessible{display:none;}
+	</style>
+</head>
+
+<body>
+	<div class="container">
+        <div class="row">
+            <div class="col-lg-12 col-md-12 col-sm-12 app-title">
+                <h4 class="section-heading">			
+					<img src="img/icon.png" style="width:30px"/> 
+					HMIS target population import app <a class="home-menu btn btn-success" href="/hmis"><i class="fa fa-home"></i> Home</a>
+				</h4>
+            </div>
+        </div>
+	</div>
+	
+	<div class="container">
+        <div class="row">
+			<div class="col-lg-12 col-md-12 col-sm-12" style="padding:0;padding-left:10px;">
+				<div class="col-lg-12 col-md-12 col-sm-12 param-file">
+					<div class="fileupload col-lg-8 col-md-8 col-sm-12" style="padding:0">
+						<input type="file" id="fileUpload" /><br/><input type="button" id="upload" value="Upload" />
+					</div>
+					
+					<div class="col-lg-2 col-md-2 col-sm-12" style="padding-top:15px">
+						<input type="checkbox" id="isDebug"/> Debug Mode
+					</div>
+					
+					<div class="col-lg-2" style="padding:0;float:right">
+						<a class="download-template" target="_blank" style="padding-left:10px;color:#276696;text-align:right" href="Target-Population-Template.xlsx"><i class="fa fa-download"></i> Template Download</a>
+					</div>
+				</div>
+				<div class="col-lg-12 col-md-12 col-sm-12 info-upload-progress">
+					<div id="pro-container" class="progress_container">
+						<div class="progress-title"><div id="pro"></div></div>
+						<textarea class="summary" id="events" cols="100" rows="15" readonly></textarea>
+						<button onclick="save()">Save import results</button>
+					</div>
+					<div id="summaryTable"></div>
+				</div>
+            </div>
+        </div>
+	</div>
+	<div class="container">
+		<div class="row">
+			<div class="col-lg-12" style="border-top:1px solid navy;">
+				<span style="font-size:10px">&copy; HMIS</span>
+			</div>
+		</div>
+	</div>
+	<script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.8.3/jquery.min.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.13.5/xlsx.full.min.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.13.5/jszip.js"></script>
+	<script type="text/javascript" src="config.js"></script>
+		
+	<script type="text/javascript">
+		$(document).ready(function(){
+			var env = 'prod';
+			var baseUrl = "/hmis/";
+			
+			$('#isDebug').change(function(){
+				if($('#isDebug').is(":checked")){
+					env = 'test';
+				}
+			});
+
+			$("body").on("click", "#upload", function () {
+				//Reference the FileUpload element.
+				var fileUpload = $("#fileUpload")[0];
+
+				//Validate whether File is valid Excel file.
+				var regex = /^([a-zA-Z0-9\s_\\.\-:])+(.xls|.xlsx)$/;
+				if (regex.test(fileUpload.value.toLowerCase())) {
+					if (typeof (FileReader) != "undefined") {
+						var reader = new FileReader();
+
+						//For Browsers other than IE.
+						if (reader.readAsBinaryString) {
+							reader.onload = function (e) {ProcessExcel(e.target.result);};
+							reader.readAsBinaryString(fileUpload.files[0]);
+						} else {
+							//For IE Browser.
+							reader.onload = function (e) {
+								var data = "";
+								var bytes = new Uint8Array(e.target.result);
+								for (var i = 0; i < bytes.byteLength; i++) {
+									data += String.fromCharCode(bytes[i]);
+								}
+								ProcessExcel(data);
+							};
+							reader.readAsArrayBuffer(fileUpload.files[0]);
+						}
+					} else {
+						alert("This browser does not support HTML5.");
+					}
+				} else {
+					alert("Please upload a valid Excel file.");
+				}
+			});
+			
+			function ProcessExcel(data) {
+				var count = 0;
+				var errorCount = 0;
+				var uploaded_events = $("#events");
+				var pro = $("#pro");
+					
+				//Read the Excel File data
+				var workbook = XLSX.read(data, {type:'binary'});
+
+				//Fetch the name of First Sheet.
+				var firstSheet = workbook.SheetNames[0];
+				
+				//Read all rows from First Sheet into an JSON array.
+				var excelRows = XLSX.utils.sheet_to_row_object_array(workbook.Sheets[firstSheet]);
+				var importedHeaders = ['Code','Status'];
+				
+				$("#events").val(importedHeaders.join(',')+'\n');
+				//var bulkDvs = [];
+				
+				$.each(excelRows, function(i,row){
+					
+					if(row['Code'] != "" && row['Code'] != 'undefined') {
+						// Prepare the data to upload to DHIS
+						var cfg = config[Object.keys(config)[0]];
+												
+						var orgUnitId = row['orgUnitId'];
+						if(orgUnitId != '' && typeof(orgUnitId) != 'undefined'){
+							var dv = [];
+							$.each(cfg["dataValues"], function(key, dataValues){
+								var dataElementId = dataValues.dataElement;
+								var cocId = dataValues.cocId;
+								var valueColumn = dataValues.valueColumn;
+								
+								//var temp = [];
+								if(typeof(row[valueColumn]) != 'undefined'){
+									if(row[valueColumn] != "" || row[valueColumn] != 'undefined'){
+										var value = parseInt(row[valueColumn]);
+										var temp = {dataElement: dataElementId, categoryOptionCombo: cocId, value:value, comment:""};
+										dv.push(temp);
+									}
+								}
+							});
+							
+							jsonData = {
+								dataSet: Object.keys(config)[0],
+								completeDate: new Date().toISOString().substring(0,10),
+								period: row['Fiscal Year'],
+								orgUnit: orgUnitId,
+								dataValues: dv
+							};
+						
+							if (env == 'test'){
+								console.log(jsonData);
+							}else{
+								// Send the JSON to the server
+								$("#pro").html('Processing, please wait...');
+								$.ajax({
+									url: baseUrl + 'api/dataValueSets',
+									type:'POST',
+									data:JSON.stringify(jsonData),
+									contentType:'application/json; charset=utf-8',
+									dataType:'json',
+								}).error(function(data){
+									$("#events").val($("#events").val() + row['Code']+","+data.status + '\n');
+									$("#events").scrollTop = uploaded_events.scrollHeight;
+									$("#pro").html(i+1 + ' of ' + excelRows.length + 'processed');
+								}).success(function(data){
+									$("#pro").html(i+1 + ' of ' + excelRows.length + ' processed');
+								});	
+							}
+						}
+					}else{console.log("OU not valid");}
+				});
+				
+				// bulk datavalues (bulkDvs)			
+				$("#events").val({dataValues: bulkDvs});
+			};
+		});
+		
+		function save() {
+                var a = document.createElement('a');
+                with (a) {
+                    href='data:text/csv;base64,' + btoa(document.getElementById('events').value);
+                    download='csvfile.csv';
+                }
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+		
+	</script>
+</body>
+</html>
